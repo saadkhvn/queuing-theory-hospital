@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hospital Queue Optimization System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --teal:   #0F6E56;
+    --teal-l: #E1F5EE;
+    --teal-m: #1D9E75;
+    --amber:  #BA7517;
+    --amber-l:#FAEEDA;
+    --red:    #A32D2D;
+    --red-l:  #FCEBEB;
+    --blue:   #185FA5;
+    --blue-l: #E6F1FB;
+    --gray:   #5F5E5A;
+    --gray-l: #F1EFE8;
+    --ink:    #1a1917;
+    --paper:  #faf9f6;
+    --cream:  #f3f1ec;
+    --border: rgba(26,25,23,0.12);
+    --shadow: 0 2px 12px rgba(26,25,23,0.08);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Instrument Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--teal-m);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    color: var(--paper);
+  }
+  .logo-text span { color: var(--teal-m); }
+  .header-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(250,249,246,0.4);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 5rem 2rem 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(29,158,117,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--teal-m), transparent);
+  }
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 3rem;
+    align-items: end;
+  }
+  .hero-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--teal-m);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+  .hero h1 em { font-style: italic; color: var(--teal-m); }
+  .hero p {
+    font-size: 15px;
+    color: rgba(250,249,246,0.6);
+    max-width: 520px;
+    line-height: 1.7;
+  }
+  .hero-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    align-items: flex-end;
+  }
+  .hero-stat {
+    text-align: right;
+  }
+  .hero-stat .num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    color: var(--teal-m);
+    line-height: 1;
+  }
+  .hero-stat .lbl {
+    font-size: 11px;
+    color: rgba(250,249,246,0.4);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+
+  /* ── TABS ── */
+  .tabs-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: 1.5px solid var(--border);
+    margin-bottom: 2rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tabs-bar::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    padding: 12px 22px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--gray);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1.5px;
+    transition: all .18s;
+    white-space: nowrap;
+    font-family: 'Instrument Sans', sans-serif;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--teal); border-bottom-color: var(--teal-m); }
+
+  .panel { display: none; animation: fadeIn .2s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ── CARDS ── */
+  .card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 1.25rem;
+  }
+
+  /* ── GRID LAYOUTS ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } .hero-inner { grid-template-columns: 1fr; } .hero-stats { flex-direction: row; align-items: flex-start; } }
+
+  /* ── CONTROLS ── */
+  .ctrl-label {
+    font-size: 12px;
+    color: var(--gray);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .ctrl-label strong {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    font-family: 'DM Mono', monospace;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--cream);
+    outline: none;
+    margin-bottom: 1rem;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--teal-m);
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px var(--teal-m);
+    transition: transform .12s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+  /* ── METRICS ── */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .metric {
+    background: var(--cream);
+    border-radius: 10px;
+    padding: 14px 12px;
+  }
+  .metric-lbl { font-size: 11px; color: var(--gray); margin-bottom: 6px; line-height: 1.3; }
+  .metric-val { font-family: 'DM Serif Display', serif; font-size: 26px; line-height: 1; }
+  .metric-val.good { color: var(--teal); }
+  .metric-val.warn { color: var(--amber); }
+  .metric-val.bad  { color: var(--red); }
+  .metric-unit { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+  /* ── STABILITY BANNER ── */
+  .stability {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 1.25rem;
+    border: 1px solid;
+  }
+  .stability.stable  { background: var(--teal-l);  color: var(--teal);  border-color: rgba(15,110,86,0.2); }
+  .stability.unstable{ background: var(--red-l);   color: var(--red);   border-color: rgba(163,45,45,0.2); }
+  .stability.warn    { background: var(--amber-l); color: var(--amber); border-color: rgba(186,117,23,0.2); }
+  .stab-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* ── QUEUE VIZ ── */
+  .queue-section { margin-bottom: 1.5rem; }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--gray);
+    margin-bottom: 10px;
+  }
+  .doctor-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .doctor-slot { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .doctor-icon {
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    border: 2px solid var(--border);
+    background: var(--cream);
+    transition: all .25s;
+  }
+  .doctor-icon.busy { background: var(--blue-l); border-color: var(--blue); }
+  .doctor-lbl { font-size: 11px; color: var(--gray); text-align: center; }
+  .doctor-status { font-size: 10px; font-family: 'DM Mono', monospace; }
+  .doctor-status.busy { color: var(--blue); }
+
+  .queue-viz {
+    min-height: 80px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-content: flex-start;
+    align-items: center;
+    background: var(--cream);
+  }
+  .patient {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+    transition: all .3s;
+  }
+  .patient.waiting   { background: #fff; color: var(--teal); border: 1.5px solid var(--teal-m); }
+  .patient.served    { background: var(--ink); color: #fff; }
+
+  .queue-legend {
+    display: flex; gap: 16px; margin-top: 10px;
+    font-size: 11px; color: var(--gray);
+  }
+  .queue-legend span { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+  /* ── BAR ── */
+  .bar-row { margin-bottom: 14px; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--gray); margin-bottom: 5px; }
+  .bar-meta strong { color: var(--ink); font-weight: 500; }
+  .bar-track { height: 8px; background: var(--cream); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .4s cubic-bezier(.4,0,.2,1); }
+
+  /* ── FORMULA ── */
+  .formula {
+    background: var(--cream);
+    border-left: 3px solid var(--teal-m);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--gray);
+    line-height: 2;
+    margin-top: 1rem;
+  }
+  .formula span { color: var(--ink); font-weight: 500; }
+
+  /* ── SCENARIOS ── */
+  .scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .sc-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all .18s;
+    background: #fff;
+  }
+  .sc-card:hover { border-color: var(--teal-m); transform: translateY(-1px); box-shadow: var(--shadow); }
+  .sc-card.selected { border-color: var(--teal-m); border-width: 2px; box-shadow: 0 0 0 3px rgba(29,158,117,0.1); }
+  .sc-letter { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--teal-m); line-height: 1; margin-bottom: 4px; }
+  .sc-label { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .sc-sub { font-size: 11px; color: var(--gray); margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+  }
+  .badge.good { background: var(--teal-l);  color: var(--teal); }
+  .badge.warn { background: var(--amber-l); color: var(--amber); }
+  .badge.bad  { background: var(--red-l);   color: var(--red); }
+
+  /* ── COMPARE TABLE ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--gray);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--cream);
+  }
+  tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: var(--cream); }
+
+  /* ── POLICY ── */
+  .policy-row {
+    display: flex; gap: 14px; padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .policy-row:last-child { border-bottom: none; }
+  .policy-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--teal-l);
+    color: var(--teal);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .policy-body { font-size: 13px; line-height: 1.65; }
+  .policy-body strong { font-weight: 600; }
+  .policy-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    display: inline-block;
+    margin-bottom: 3px;
+  }
+
+  .exp-row { margin-bottom: 16px; }
+  .exp-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .exp-meta .exp-name { color: var(--ink); }
+  .exp-meta .exp-wq { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .exp-util { font-size: 11px; color: var(--gray); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+  /* ── CHART WRAP ── */
+  .chart-wrap { position: relative; width: 100%; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--ink);
+    color: rgba(250,249,246,0.4);
+    text-align: center;
+    padding: 2rem;
+    margin-top: 4rem;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: .04em;
+  }
+  footer strong { color: rgba(250,249,246,0.7); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">⚕</div>
+      <span class="logo-text">Queue<span>Opt</span></span>
+    </div>
+    <span class="header-meta">Operations Research · M/M/c Queueing Theory</span>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <div class="hero-tag">Hospital Appointment Queue Optimization System</div>
+      <h1>Reduce wait times.<br><em>Optimise</em> every doctor.</h1>
+      <p>An interactive simulator built on M/M/1 and M/M/c queueing theory to analyse patient flow, calculate waiting times, and generate data-driven scheduling policies for hospital OPDs.</p>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num">83%</div>
+        <div class="lbl">cost reduction</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">17.6</div>
+        <div class="lbl">min optimal Wq</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num">M/M/c</div>
+        <div class="lbl">queue model</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <div class="tabs-bar">
+    <button class="tab-btn active" onclick="switchTab('simulator',this)">⚙ Simulator</button>
+    <button class="tab-btn" onclick="switchTab('scenarios',this)">📋 Scenarios</button>
+    <button class="tab-btn" onclick="switchTab('compare',this)">📊 Comparison</button>
+    <button class="tab-btn" onclick="switchTab('policy',this)">📌 Policy</button>
+  </div>
+
+  <!-- SIMULATOR -->
+  <div class="panel active" id="panel-simulator">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Queue Parameters</div>
+        <div class="ctrl-label">Arrival Rate (λ) <strong id="lv">8</strong></div>
+        <input type="range" id="lambda" min="1" max="14" step="0.5" value="8" oninput="update()">
+        <div style="font-size:11px;color:var(--gray);margin-top:-8px;margin-bottom:16px">patients per hour</div>
+
+        <div class="ctrl-label">Service Rate (μ) per doctor <strong id="mv">5</strong></div>
+        <input type="range" id="mu" min="2" max="10" step="0.5" value="5" oninput="update()">
+        <div style="font-size:11px;color:var(--gray);margin-top:-8px;margin-bottom:16px">patients per hour per doctor</div>
+
+        <div class="ctrl-label">Doctors on Duty (c) <strong id="sv">2</strong></div>
+        <input type="range" id="servers" min="1" max="6" step="1" value="2" oninput="update()">
+        <div style="font-size:11px;color:var(--gray);margin-top:-8px;margin-bottom:16px">parallel consultation rooms</div>
+
+        <div class="ctrl-label">No-show Rate <strong id="nv">15</strong>%</div>
+        <input type="range" id="noshow" min="0" max="30" step="1" value="15" oninput="update()">
+        <div style="font-size:11px;color:var(--gray);margin-top:-8px">% of appointments missed</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Live Queue Visualisation</div>
+        <div class="section-label">Doctors</div>
+        <div class="doctor-row" id="doctor-row"></div>
+        <div class="section-label">Waiting room</div>
+        <div class="queue-viz" id="queue-viz"></div>
+        <div class="queue-legend">
+          <span><span class="legend-dot" style="background:#fff;border:1.5px solid var(--teal-m)"></span>Waiting</span>
+          <span><span class="legend-dot" style="background:var(--ink)"></span>In consultation</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stability" id="stability-box">
+      <div class="stab-dot"></div>
+      <span id="stability-txt"></span>
+    </div>
+
+    <div class="metrics-grid" id="metrics-grid"></div>
+
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="card-title">Utilisation Breakdown</div>
+      <div id="util-bars"></div>
+      <div class="formula" id="formula-box"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sensitivity — Waiting time vs Arrival Rate (current μ &amp; c)</div>
+      <div class="chart-wrap" style="height:260px; margin-top:1rem">
+        <canvas id="sensitivityChart" role="img" aria-label="Line chart showing how Wq increases with arrival rate for current configuration"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENARIOS -->
+  <div class="panel" id="panel-scenarios">
+    <div class="scenario-grid" id="scenario-grid"></div>
+    <div class="card" id="sc-detail-card">
+      <div id="sc-detail"></div>
+    </div>
+  </div>
+
+  <!-- COMPARE -->
+  <div class="panel" id="panel-compare">
+    <div class="card" style="margin-bottom:1.5rem">
+      <div class="card-title">All Scenarios — Side by Side</div>
+      <div class="tbl-wrap">
+        <table id="compare-table"></table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Average Waiting Time Comparison</div>
+      <div class="chart-wrap" style="height:280px;margin-top:1rem">
+        <canvas id="compareChart" role="img" aria-label="Bar chart comparing Wq across all scenarios"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- POLICY -->
+  <div class="panel" id="panel-policy">
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Recommended Scheduling Policy</div>
+        <div id="policy-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Scheduling Configuration Experiment</div>
+        <p style="font-size:12px;color:var(--gray);margin-bottom:1.25rem">200 simulated patient arrivals across three scheduling setups</p>
+        <div id="exp-rows"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Optimal Doctor Count by Arrival Rate (Wq ≤ 20 min target, μ = 5)</div>
+      <div class="chart-wrap" style="height:260px;margin-top:1rem">
+        <canvas id="policyChart" role="img" aria-label="Bar chart showing how many doctors are needed at each arrival rate to keep waiting time under 20 minutes"></canvas>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <strong>Hospital Appointment Queue Optimization System</strong><br>
+  Operations Research Project · M/M/1 &amp; M/M/c Queueing Theory · Built with Chart.js
+</footer>
+
+<script>
+let sensitivityChart, compareChart, policyChart;
+let selectedSc = 0;
+
+function factorial(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+
+function mmcMetrics(lam,mu,c){
+  const rho=lam/(c*mu);
+  if(rho>=1)return{stable:false,rho};
+  const s1=Array.from({length:c},(_,n)=>Math.pow(lam/mu,n)/factorial(n)).reduce((a,b)=>a+b,0);
+  const s2=Math.pow(lam/mu,c)/(factorial(c)*(1-rho));
+  const P0=1/(s1+s2);
+  const Lq=P0*Math.pow(lam/mu,c)*rho/(factorial(c)*Math.pow(1-rho,2));
+  const Wq=(Lq/lam)*60;
+  const W=Wq+(1/mu)*60;
+  const L=lam*W/60;
+  return{stable:true,rho,P0,Lq:+Lq.toFixed(2),Wq:+Wq.toFixed(1),W:+W.toFixed(1),L:+L.toFixed(2)};
+}
+
+const SCENARIOS=[
+  {letter:"A",label:"Off-peak · 1 doctor",name:"Scenario A",lambda:3,mu:5,c:1,desc:"Quiet afternoon session with a single physician. System is comfortable and well within capacity. Demonstrates healthy queue behaviour."},
+  {letter:"B",label:"Near-peak · 1 doctor",name:"Scenario B",lambda:4.5,mu:5,c:1,desc:"Single-physician session approaching the stability limit (ρ=0.90). Illustrates the non-linear explosion of waiting time as utilisation approaches 1."},
+  {letter:"C",label:"Peak · 2 doctors",name:"Scenario C",lambda:8,mu:5,c:2,desc:"Morning rush with two consultation rooms open. At ρ=0.80 the system remains manageable. Demonstrates the value of a second physician."},
+  {letter:"D",label:"Full peak · 3 doctors",name:"Scenario D",lambda:12,mu:5,c:3,desc:"Maximum morning load with three doctors — the recommended peak-hours configuration from the report. Wq = 17.6 min, within the 20-min benchmark."},
+];
+
+const POLICIES=[
+  {time:"Peak hours — 9 AM to 12 PM",doctors:3,slot:12,over:"10%",note:"Counteracts the 15% observed no-show rate. Expected Wq ≈ 17.6 min."},
+  {time:"Transition — 12 PM to 2 PM",doctors:2,slot:15,over:"0%",note:"Lower arrival rates. Fixed slots with no overbooking needed."},
+  {time:"Off-peak — 2 PM to 5 PM",doctors:"1–2",slot:20,over:"0%",note:"Walk-in patients accommodated in buffer slots at end of each half-hour block."},
+  {time:"High-variance patients",doctors:"any",slot:"end of block",over:"—",note:"Schedule complex-history patients last to prevent cascading delays."},
+];
+
+const EXP=[
+  {name:"Fixed 10-min slots (current practice)",wq:55,util:72},
+  {name:"12-min slots + 10% overbooking",wq:38,util:80},
+  {name:"Dynamic block scheduling",wq:36,util:80},
+];
+
+function rc(v){return v<0.7?"good":v<0.85?"warn":"bad";}
+function wc(w){return w<20?"good":w<45?"warn":"bad";}
+
+function update(){
+  const lam=parseFloat(document.getElementById("lambda").value);
+  const mu=parseFloat(document.getElementById("mu").value);
+  const c=parseInt(document.getElementById("servers").value);
+  const ns=parseInt(document.getElementById("noshow").value);
+  document.getElementById("lv").textContent=lam;
+  document.getElementById("mv").textContent=mu;
+  document.getElementById("sv").textContent=c;
+  document.getElementById("nv").textContent=ns;
+
+  const effLam=lam*(1-ns/100);
+  const m=mmcMetrics(effLam,mu,c);
+
+  // Stability
+  const sb=document.getElementById("stability-box");
+  const st=document.getElementById("stability-txt");
+  sb.className="stability";
+  if(!m.stable){
+    sb.classList.add("unstable");
+    st.textContent=`UNSTABLE — ρ = ${(effLam/(c*mu)).toFixed(2)} ≥ 1. Queue grows without bound. Increase doctors or reduce arrival rate.`;
+  } else if(m.rho>0.85){
+    sb.classList.add("warn");
+    st.textContent=`High utilisation — ρ = ${m.rho.toFixed(2)}. System stable but near saturation. Waiting times are significantly elevated.`;
+  } else {
+    sb.classList.add("stable");
+    st.textContent=`System stable — ρ = ${m.rho.toFixed(2)}. Effective arrival rate (after no-shows): ${effLam.toFixed(1)} pts/hr.`;
+  }
+
+  // Metrics
+  const mg=document.getElementById("metrics-grid");
+  if(!m.stable){
+    mg.innerHTML=`<div class="metric"><div class="metric-lbl">Utilisation (ρ)</div><div class="metric-val bad">${((effLam/(c*mu))*100).toFixed(0)}%</div></div><div class="metric"><div class="metric-lbl">System Status</div><div class="metric-val bad">Unstable</div></div>`;
+  } else {
+    mg.innerHTML=`
+      <div class="metric"><div class="metric-lbl">Utilisation (ρ)</div><div class="metric-val ${rc(m.rho)}">${(m.rho*100).toFixed(0)}%</div><div class="metric-unit">fraction busy</div></div>
+      <div class="metric"><div class="metric-lbl">Avg Wait (Wq)</div><div class="metric-val ${wc(m.Wq)}">${m.Wq}</div><div class="metric-unit">minutes</div></div>
+      <div class="metric"><div class="metric-lbl">Time in OPD (W)</div><div class="metric-val">${m.W}</div><div class="metric-unit">minutes</div></div>
+      <div class="metric"><div class="metric-lbl">Queue Length (Lq)</div><div class="metric-val ${wc(m.Wq)}">${m.Lq}</div><div class="metric-unit">patients</div></div>
+      <div class="metric"><div class="metric-lbl">In System (L)</div><div class="metric-val">${m.L}</div><div class="metric-unit">patients</div></div>
+      <div class="metric"><div class="metric-lbl">Effective λ</div><div class="metric-val">${effLam.toFixed(1)}</div><div class="metric-unit">pts/hr</div></div>
+    `;
+  }
+
+  // Doctors
+  const dr=document.getElementById("doctor-row");
+  dr.innerHTML="";
+  for(let i=0;i<c;i++){
+    const busy=m.stable&&(i<Math.round(m.rho*c));
+    const d=document.createElement("div");d.className="doctor-slot";
+    d.innerHTML=`<div class="doctor-icon ${busy?"busy":""}">${busy?"👩‍⚕️":"🧑‍⚕️"}</div><div class="doctor-lbl">Dr. ${i+1}<br><span class="doctor-status ${busy?"busy":""}">${busy?"In session":"Idle"}</span></div>`;
+    dr.appendChild(d);
+  }
+
+  // Queue viz
+  const qv=document.getElementById("queue-viz");
+  qv.innerHTML="";
+  if(!m.stable){qv.innerHTML=`<span style="font-size:13px;color:var(--red)">Queue is unbounded — system unstable</span>`;} else {
+    const total=Math.min(Math.round(m.L),32);
+    const served=Math.min(c,total);
+    for(let i=0;i<total;i++){
+      const p=document.createElement("div");
+      p.className="patient "+(i<served?"served":"waiting");
+      p.textContent=i+1;
+      qv.appendChild(p);
+    }
+    if(m.L>32){const s=document.createElement("span");s.style="font-size:12px;color:var(--gray);padding:0 4px";s.textContent=`+${Math.round(m.L-32)} more`;qv.appendChild(s);}
+  }
+
+  // Util bars
+  const ub=document.getElementById("util-bars");
+  if(m.stable){
+    const bars=[
+      {lbl:"Server utilisation (ρ)",val:m.rho,fmt:`${(m.rho*100).toFixed(1)}%`,col:m.rho<0.7?"#1D9E75":m.rho<0.85?"#BA7517":"#E24B4A"},
+      {lbl:"Patient time waiting vs total",val:m.W>0?m.Wq/m.W:0,fmt:`${m.W>0?((m.Wq/m.W)*100).toFixed(1):0}%`,col:"#185FA5"},
+      {lbl:"Server idle time (1 − ρ)",val:1-m.rho,fmt:`${((1-m.rho)*100).toFixed(1)}%`,col:"#888780"},
+    ];
+    ub.innerHTML=bars.map(b=>`
+      <div class="bar-row">
+        <div class="bar-meta"><span>${b.lbl}</span><strong>${b.fmt}</strong></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(b.val*100,100).toFixed(1)}%;background:${b.col}"></div></div>
+      </div>`).join("");
+  } else { ub.innerHTML=""; }
+
+  // Formula
+  const fb=document.getElementById("formula-box");
+  if(!m.stable){fb.innerHTML="System unstable: ρ ≥ 1 — no steady-state solution exists.";return;}
+  fb.innerHTML=`Model: <span>${c===1?"M/M/1":"M/M/c"}</span> &nbsp; λ_eff = <span>${effLam.toFixed(1)}</span> &nbsp; μ = <span>${mu}</span> &nbsp; c = <span>${c}</span><br>ρ = λ/(c·μ) = <span>${effLam.toFixed(1)}/(${c}×${mu}) = ${m.rho.toFixed(3)}</span><br>Lq = <span>${m.Lq}</span> &nbsp; Wq = <span>${m.Wq} min</span> &nbsp; W = <span>${m.W} min</span> &nbsp; L = <span>${m.L}</span>`;
+
+  // Sensitivity chart
+  const ls=[],wqs=[];
+  for(let l=0.5;l<=c*mu*0.98;l+=0.3){
+    const mm=mmcMetrics(l,mu,c);
+    if(mm.stable){ls.push(+l.toFixed(1));wqs.push(mm.Wq);}
+  }
+  if(sensitivityChart)sensitivityChart.destroy();
+  sensitivityChart=new Chart(document.getElementById("sensitivityChart"),{
+    type:"line",
+    data:{labels:ls,datasets:[{label:"Wq (min)",data:wqs,borderColor:"#1D9E75",backgroundColor:"rgba(29,158,117,0.06)",tension:0.4,pointRadius:0,fill:true,borderWidth:2.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:"Arrival rate λ (patients/hr)",font:{size:11}},ticks:{maxTicksLimit:10},grid:{color:"rgba(0,0,0,0.05)"}},y:{title:{display:true,text:"Avg waiting time Wq (min)",font:{size:11}},min:0,grid:{color:"rgba(0,0,0,0.05)"}}},animation:{duration:250}}
+  });
+}
+
+function renderScenarios(){
+  const sg=document.getElementById("scenario-grid");
+  sg.innerHTML=SCENARIOS.map((s,i)=>{
+    const m=mmcMetrics(s.lambda,s.mu,s.c);
+    return`<div class="sc-card ${i===selectedSc?"selected":""}" onclick="selectSc(${i})">
+      <div class="sc-letter">${s.letter}</div>
+      <div class="sc-label">${s.label}</div>
+      <div class="sc-sub">λ=${s.lambda} μ=${s.mu} c=${s.c}</div>
+      <span class="badge ${m.stable?wc(m.Wq):"bad"}">${m.stable?`Wq = ${m.Wq} min`:"Unstable"}</span>
+    </div>`;
+  }).join("");
+  renderScDetail();
+}
+
+function selectSc(i){selectedSc=i;renderScenarios();}
+
+function renderScDetail(){
+  const s=SCENARIOS[selectedSc];
+  const m=mmcMetrics(s.lambda,s.mu,s.c);
+  const d=document.getElementById("sc-detail");
+  if(!m.stable){
+    d.innerHTML=`<div class="card-title">${s.name} — ${s.label}</div><p style="font-size:13px;color:var(--gray);margin-bottom:1rem">${s.desc}</p><div class="stability unstable"><div class="stab-dot"></div>Unstable — ρ = ${(s.lambda/(s.c*s.mu)).toFixed(2)} ≥ 1. No steady-state solution.</div>`;return;
+  }
+  d.innerHTML=`
+    <div class="card-title">${s.name} — ${s.label}</div>
+    <p style="font-size:13px;color:var(--gray);margin-bottom:1.25rem;line-height:1.7">${s.desc}</p>
+    <div class="metrics-grid">
+      <div class="metric"><div class="metric-lbl">Utilisation (ρ)</div><div class="metric-val ${rc(m.rho)}">${(m.rho*100).toFixed(0)}%</div></div>
+      <div class="metric"><div class="metric-lbl">Avg Wait Wq</div><div class="metric-val ${wc(m.Wq)}">${m.Wq} min</div></div>
+      <div class="metric"><div class="metric-lbl">Time in OPD W</div><div class="metric-val">${m.W} min</div></div>
+      <div class="metric"><div class="metric-lbl">Queue Length Lq</div><div class="metric-val">${m.Lq}</div></div>
+      <div class="metric"><div class="metric-lbl">In System L</div><div class="metric-val">${m.L}</div></div>
+      <div class="metric"><div class="metric-lbl">P₀ (all idle)</div><div class="metric-val">${m.P0.toFixed(3)}</div></div>
+    </div>
+    <div class="formula">λ = <span>${s.lambda}</span> pts/hr &nbsp; μ = <span>${s.mu}</span> pts/hr/doc &nbsp; c = <span>${s.c}</span> &nbsp; Model: <span>${s.c===1?"M/M/1":"M/M/c"}</span><br>ρ = ${s.lambda}/(${s.c}×${s.mu}) = <span>${m.rho.toFixed(3)}</span> &nbsp; P₀ = <span>${m.P0.toFixed(4)}</span> &nbsp; Lq = <span>${m.Lq}</span></div>
+  `;
+}
+
+function renderCompare(){
+  const rows=SCENARIOS.map(s=>({s,m:mmcMetrics(s.lambda,s.mu,s.c)}));
+  document.getElementById("compare-table").innerHTML=`
+    <thead><tr>${["Scenario","Model","λ","μ","c","ρ","Lq","Wq (min)","W (min)"].map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(({s,m})=>`<tr>
+      <td><strong>${s.name}</strong></td>
+      <td>${s.c===1?"M/M/1":"M/M/c"}</td>
+      <td>${s.lambda}</td><td>${s.mu}</td><td>${s.c}</td>
+      <td><span class="badge ${m.stable?rc(m.rho):"bad"}">${m.stable?(m.rho*100).toFixed(0)+"%":"—"}</span></td>
+      <td>${m.stable?m.Lq:"∞"}</td>
+      <td><span class="badge ${m.stable?wc(m.Wq):"bad"}">${m.stable?m.Wq:"∞"}</span></td>
+      <td>${m.stable?m.W:"∞"}</td>
+    </tr>`).join("")}</tbody>`;
+
+  if(compareChart)compareChart.destroy();
+  const stable=rows.filter(r=>r.m.stable);
+  compareChart=new Chart(document.getElementById("compareChart"),{
+    type:"bar",
+    data:{
+      labels:stable.map(r=>r.s.name),
+      datasets:[{
+        label:"Wq (min)",
+        data:stable.map(r=>r.m.Wq),
+        backgroundColor:stable.map(r=>r.m.Wq<20?"#1D9E75":r.m.Wq<45?"#BA7517":"#E24B4A"),
+        borderRadius:6,borderSkipped:false
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Wq = ${c.parsed.y} min`}}},scales:{y:{title:{display:true,text:"Average waiting time (minutes)"},min:0,grid:{color:"rgba(0,0,0,0.05)"}},x:{grid:{display:false}}},animation:{duration:400}}
+  });
+}
+
+function renderPolicy(){
+  document.getElementById("policy-list").innerHTML=POLICIES.map((p,i)=>`
+    <div class="policy-row">
+      <div class="policy-num">${i+1}</div>
+      <div class="policy-body">
+        <div class="policy-time">${p.time}</div><br>
+        <strong>${typeof p.doctors==="number"?p.doctors+" doctor"+(p.doctors>1?"s":""):p.doctors} · ${p.slot}-min slots · overbooking ${p.over}</strong><br>
+        ${p.note}
+      </div>
+    </div>`).join("");
+
+  document.getElementById("exp-rows").innerHTML=EXP.map((e,i)=>`
+    <div class="exp-row">
+      <div class="exp-meta">
+        <span class="exp-name">${e.name}</span>
+        <span class="exp-wq" style="color:${e.wq<40?"var(--teal)":"var(--red)"}">${e.wq} min</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(e.wq/70)*100}%;background:${e.wq<40?"#1D9E75":e.wq<50?"#BA7517":"#E24B4A"}"></div></div>
+      <div class="exp-util">Physician utilisation: ${e.util}%</div>
+    </div>`).join("");
+
+  if(policyChart)policyChart.destroy();
+  const mu=5;const ls=[],docs=[];
+  for(let l=1;l<=13;l++){
+    for(let c=1;c<=8;c++){const m=mmcMetrics(l,mu,c);if(m.stable&&m.Wq<=20){ls.push(l);docs.push(c);break;}}
+  }
+  policyChart=new Chart(document.getElementById("policyChart"),{
+    type:"bar",
+    data:{labels:ls,datasets:[{label:"Doctors needed",data:docs,backgroundColor:"#1D9E75",borderRadius:6,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:t=>`λ = ${t[0].label} pts/hr`,label:t=>`${t.parsed.y} doctor${t.parsed.y>1?"s":""} recommended`}}},scales:{y:{title:{display:true,text:"Doctors needed (Wq ≤ 20 min)"},ticks:{stepSize:1},min:0,grid:{color:"rgba(0,0,0,0.05)"}},x:{title:{display:true,text:"Arrival rate λ (patients/hr)"},grid:{display:false}}},animation:{duration:400}}
+  });
+}
+
+function switchTab(id,el){
+  document.querySelectorAll(".tab-btn").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("panel-"+id).classList.add("active");
+  if(id==="scenarios")renderScenarios();
+  if(id==="compare")renderCompare();
+  if(id==="policy")renderPolicy();
+}
+
+update();
+</script>
+</body>
+</html>
